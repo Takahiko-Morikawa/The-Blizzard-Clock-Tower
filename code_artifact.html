@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>吹雪の時計館 - クローズドサークル推理ADV</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    /* クラシック洋館ミステリー調カスタムスタイル */
+    :root {
+      --bg-dark: #0f172a;
+      --panel-bg: #1e293b;
+      --gold-accent: #d97706;
+      --gold-light: #fbbf24;
+      --crimson: #ef4444;
+    }
+
+    body {
+      font-family: 'Noto Serif JP', 'Shippori Mincho', serif;
+      background-color: var(--bg-dark);
+      color: #f1f5f9;
+      background-image: 
+        radial-gradient(circle at 18% 15%, rgba(217, 119, 6, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 82% 85%, rgba(239, 68, 68, 0.08) 0%, transparent 45%);
+      min-height: 100vh;
+    }
+
+    .mansion-card {
+      background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid #475569;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(251, 191, 36, 0.15);
+    }
+
+    .btn-command {
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+      border: 1px solid #64748b;
+      transition: all 0.2s ease;
+    }
+
+    .btn-command:hover:not(:disabled) {
+      border-color: #fbbf24;
+      background: linear-gradient(180deg, #3f4f66 0%, #273549 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(251, 191, 36, 0.22);
+    }
+
+    .btn-command:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-pursue {
+      background: linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%);
+      border: 1px solid #ef4444;
+      animation: pulseGlow 2s infinite;
+    }
+
+    .btn-pursue:hover {
+      background: linear-gradient(180deg, #991b1b 0%, #5c1010 100%);
+      border-color: #fbbf24;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 6px rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 16px rgba(251, 191, 36, 0.8); }
+    }
+
+    /* しゃべっている時のポートレート枠アニメーション */
+    .speaking-pulse {
+      box-shadow: 0 0 0 2px #fbbf24, 0 0 16px rgba(251, 191, 36, 0.65);
+      animation: speakBounce 0.45s ease-in-out infinite alternate;
+    }
+
+    @keyframes speakBounce {
+      from { transform: translateY(0px); }
+      to { transform: translateY(-2px); }
+    }
+
+    /* 吹雪アニメーション背景 */
+    .snow-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -10px;
+      background: rgba(255, 255, 255, 0.35);
+      border-radius: 50%;
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) translateX(45px);
+      }
+    }
+
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #d97706;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-600 selection:text-white">
+
+  <!-- 吹雪パーティクル -->
+  <div id="snow-layer" class="snow-container"></div>
+
+  <!-- メインコンテナ -->
+  <div id="app" class="relative z-10 max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- ==================== 1. タイトル画面 ==================== -->
+    <section id="screen-title" class="min-h-[85vh] flex flex-col items-center justify-center text-center">
+      <div class="mansion-card rounded-2xl p-6 sm:p-12 max-w-2xl w-full relative overflow-hidden border-amber-500/40">
+        <div class="text-amber-400/90 text-xs sm:text-sm tracking-[0.3em] uppercase mb-3">
+          Closed Circle Mystery Adventure
+        </div>
+        
+        <!-- 懐中時計のSVGアイコン -->
+        <div class="mx-auto w-20 h-20 mb-4 flex items-center justify-center rounded-full bg-amber-950/50 border border-amber-400/50 shadow-inner">
+          <svg class="w-11 h-11 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="13" r="8"/>
+            <path d="M12 9v4l2.5 2.5"/>
+            <path d="M9.5 2h5"/>
+            <path d="M12 2v3"/>
+            <path d="M18.5 6.5l1.5-1.5"/>
+          </svg>
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-bold text-amber-100 tracking-wider mb-2">
+          吹雪の時計館
+        </h1>
+        <p class="text-amber-400 text-sm sm:text-base mb-6">
+          ― 10人の容疑者と止まった懐中時計 ―
+        </p>
+
+        <div class="bg-slate-950/70 border border-amber-700/40 rounded-xl p-4 sm:p-6 text-left text-sm sm:text-base leading-relaxed text-slate-200 space-y-3 mb-6">
+          <p>
+            激しい吹雪によって道路が寸断され、通信も圏外となった山奥の洋館<span class="text-amber-300 font-semibold">「クロノス館」</span>。
+          </p>
+          <p>
+            今夜22時、館のオーナーである資産家ヴィクターが<span class="text-red-400 font-semibold">書斎の椅子で冷たくなっている</span>のが発見された。
+          </p>
+          <p>
+            閉じ込められた関係者と招待客は全部で<span class="text-amber-300 font-semibold">10人</span>。5つの部屋を調べて証拠を集め、10人全員の証言と矛盾を暴き、真犯人を突き止めろ！
+          </p>
+        </div>
+
+        <div class="mb-6 text-xs text-amber-200/80 bg-amber-950/30 border border-amber-500/30 rounded-lg py-2 px-3">
+          🔊 音声演出搭載：キャラクターボイス読み上げ・レトロ文字送り音・ミステリーBGMが再生されます（画面上部でいつでも切替・ミュート可能）
+        </div>
+
+        <button onclick="startGame()" class="w-full sm:w-auto px-10 py-4 rounded-xl bg-gradient-to-r from-amber-600 via-amber-500 to-amber-600 hover:from-amber-500 hover:to-amber-400 text-slate-950 font-bold text-lg tracking-widest shadow-lg shadow-amber-950/70 border border-amber-200 transition transform hover:scale-[1.02] active:scale-[0.99]">
+          捜査を開始する
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. メイン捜査画面 ==================== -->
+    <section id="screen-game" class="hidden space-y-4">
+      
+      <!-- 上部ヘッダーバー（タイトル＋オーディオ操作＋手帳・推理ボタン） -->
+      <header class="mansion-card rounded-xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-amber-900/50 border border-amber-400/50 flex items-center justify-center text-amber-300 font-bold text-lg">
+            館
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base sm:text-lg font-bold text-amber-100 leading-tight">吹雪の時計館</h2>
+              <span id="header-room-badge" class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-semibold">
+                書斎（現場）
+              </span>
+            </div>
+            <p class="text-xs text-slate-400">事件発生時刻：21:30〜22:00の間</p>
+          </div>
+        </div>
+
+        <!-- オーディオコントロールパネル -->
+        <div class="flex flex-wrap items-center gap-2 bg-slate-950/70 px-2.5 py-1.5 rounded-xl border border-slate-700">
+          <!-- BGMオン/オフ -->
+          <button onclick="toggleBgm()" id="btn-bgm-toggle" class="px-2.5 py-1.5 rounded-lg bg-amber-900/50 border border-amber-500/50 text-amber-200 text-xs font-bold flex items-center gap-1 hover:bg-amber-800/60 transition" title="BGMの再生・停止">
+            <span id="bgm-icon">🎵</span>
+            <span id="bgm-label">BGM: ON</span>
+          </button>
+
+          <!-- 音声モード切替 -->
+          <div class="flex items-center gap-1">
+            <span class="text-[11px] text-slate-400 hidden sm:inline">音声:</span>
+            <select id="voice-mode-select" onchange="changeVoiceMode(this.value)" class="bg-slate-900 border border-slate-600 text-amber-100 text-xs rounded-lg px-2 py-1.5 focus:outline-none focus:border-amber-400">
+              <option value="both">ボイス＋文字音</option>
+              <option value="tts">日本語ボイスのみ</option>
+              <option value="blip">レトロ文字音のみ</option>
+              <option value="mute">ミュート</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ステータス＆アクション -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="px-2.5 py-1.5 rounded-lg bg-slate-950/70 border border-slate-700 text-xs">
+            <span class="text-slate-400">証拠：</span>
+            <span id="evidence-count" class="text-amber-400 font-bold">0 / 9</span>
+          </div>
+          <div class="px-2.5 py-1.5 rounded-lg bg-slate-950/70 border border-slate-700 text-xs">
+            <span class="text-slate-400">証言：</span>
+            <span id="testimony-count" class="text-amber-400 font-bold">0 / 20</span>
+          </div>
+
+          <button onclick="openNotebook('suspects')" class="px-3 py-2 rounded-lg btn-command text-amber-200 text-xs font-semibold flex items-center gap-1.5">
+            <span>📖</span> 捜査手帳
+          </button>
+
+          <button onclick="openDeduction()" class="px-3.5 py-2 rounded-lg bg-gradient-to-r from-red-800 to-red-700 hover:from-red-700 hover:to-red-600 border border-amber-300/60 text-white text-xs font-bold shadow-md transition">
+            ⚖️ 犯人を指摘する
+          </button>
+        </div>
+      </header>
+
+      <!-- 移動タブ（5つの部屋） -->
+      <nav aria-label="移動先選択" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        <button onclick="moveRoom('study')" id="tab-study" class="room-tab px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-1.5">
+          <span>🕯️</span> 書斎（現場）
+        </button>
+        <button onclick="moveRoom('lobby')" id="tab-lobby" class="room-tab px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-1.5">
+          <span>🕰️</span> ロビー
+        </button>
+        <button onclick="moveRoom('dining')" id="tab-dining" class="room-tab px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-1.5">
+          <span>🍽️</span> ダイニング
+        </button>
+        <button onclick="moveRoom('kitchen')" id="tab-kitchen" class="room-tab px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-1.5">
+          <span>🔪</span> 厨房
+        </button>
+        <button onclick="moveRoom('corridor')" id="tab-corridor" class="room-tab col-span-2 sm:col-span-1 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center justify-center gap-1.5">
+          <span>🚪</span> 2階・客室廊下
+        </button>
+      </nav>
+
+      <!-- メイン捜査エリア（2カラム） -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        
+        <!-- 左カラム：部屋ビジュアル＆「調べる」＆ダイアログボックス（7カラム） -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="mansion-card rounded-2xl p-4 sm:p-5">
+            <!-- 部屋の情景ヘッダー -->
+            <div id="room-visual" class="rounded-xl p-4 mb-4 border border-amber-700/40 relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-950 to-amber-950/30">
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <span class="inline-block px-2.5 py-0.5 rounded text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 mb-1">
+                    現場検証エリア
+                  </span>
+                  <h3 id="room-title" class="text-lg sm:text-2xl font-bold text-amber-100">書斎（事件現場）</h3>
+                  <p id="room-desc" class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
+                    重厚なマホガニーの机と暖炉がある部屋。オーナーのヴィクターが椅子に座ったまま絶命している。
+                  </p>
+                </div>
+                <div id="room-icon-box" class="shrink-0 w-14 h-14 rounded-xl bg-slate-900/90 border border-amber-500/40 flex items-center justify-center text-3xl shadow-inner">
+                  🕯️
+                </div>
+              </div>
+            </div>
+
+            <!-- 「調べる」コマンド一覧 -->
+            <div>
+              <h4 class="text-xs sm:text-sm font-bold text-amber-300 tracking-wider uppercase mb-2.5 flex items-center gap-2">
+                <span>🔍</span> 部屋を調べる（現場検証）
+              </h4>
+              <div id="inspect-buttons" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <!-- JSで動的生成 -->
+              </div>
+            </div>
+          </div>
+
+          <!-- メッセージウィンドウ（キャラクター立ち絵＋タイプライター＋音声再生ボタン） -->
+          <div class="mansion-card rounded-2xl p-4 sm:p-5 border-2 border-amber-600/60 bg-slate-950/90">
+            <div class="flex items-start gap-3.5 sm:gap-4">
+              <!-- 話し手のSVGポートレート -->
+              <div id="dialogue-avatar-box" class="shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-slate-900 border-2 border-amber-500/50 overflow-hidden flex items-center justify-center shadow-lg">
+                <!-- デフォルトの捜査メモアイコン -->
+                <svg class="w-10 h-10 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <circle cx="11" cy="11" r="7"/>
+                  <path d="M20 20l-3.5-3.5"/>
+                </svg>
+              </div>
+
+              <!-- テキスト＆コントロール -->
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <div class="flex items-center gap-2">
+                    <span id="speaker-name" class="px-3 py-0.5 rounded bg-amber-900/60 border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-bold">
+                      捜査メモ
+                    </span>
+                    <span id="discovery-badge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-bold animate-bounce">
+                      ★ 新たな手がかり入手！
+                    </span>
+                  </div>
+
+                  <!-- ボイス再再生＆全文スキップボタン -->
+                  <div class="flex items-center gap-1.5">
+                    <button id="btn-replay-voice" onclick="replayCurrentDialogue()" class="hidden px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-200 text-[11px] font-semibold flex items-center gap-1">
+                      <span>🔊</span> 再生
+                    </button>
+                    <button id="btn-skip-type" onclick="skipTypewriter()" class="hidden px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]">
+                      全文表示 ⏭
+                    </button>
+                  </div>
+                </div>
+
+                <div id="message-box" class="min-h-[105px] sm:min-h-[120px] text-sm sm:text-base leading-relaxed text-slate-100 whitespace-pre-line">
+                  どこを調べ、誰に話を聞こうか……。上のコマンドから行動を選択してください。
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右カラム：容疑者リスト（この部屋 / グループフィルタ切替）（5カラム） -->
+        <div class="lg:col-span-5">
+          <div class="mansion-card rounded-2xl p-4 sm:p-5 h-full flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <h4 class="text-xs sm:text-sm font-bold text-amber-300 tracking-wider uppercase flex items-center gap-1.5">
+                <span>👥</span> 容疑者への聞き込み
+              </h4>
+              <span id="room-suspect-count" class="text-xs text-slate-400">表示中</span>
+            </div>
+
+            <!-- 表示切替フィルタ（現在の部屋 / 全員10人 / グループ別） -->
+            <div class="flex flex-wrap gap-1.5 mb-3 pb-2.5 border-b border-slate-800">
+              <button onclick="setSuspectFilter('room')" id="filter-room" class="filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-600 text-slate-950">
+                この部屋にいる人
+              </button>
+              <button onclick="setSuspectFilter('all')" id="filter-all" class="filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+                全員 (10名)
+              </button>
+              <button onclick="setSuspectFilter('staff')" id="filter-staff" class="filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+                使用人(3)
+              </button>
+              <button onclick="setSuspectFilter('lobby')" id="filter-lobby" class="filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+                ロビー(4)
+              </button>
+              <button onclick="setSuspectFilter('2f')" id="filter-2f" class="filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+                2階(3)
+              </button>
+            </div>
+
+            <div id="suspect-list" class="space-y-3 flex-1 max-h-[540px] overflow-y-auto pr-1">
+              <!-- JSで動的生成 -->
+            </div>
+
+            <div class="mt-3 pt-2.5 border-t border-slate-800 text-xs text-slate-400 leading-relaxed">
+              💡 <span class="text-amber-300">ヒント：</span>証言と現場の証拠が噛み合うと、赤い<span class="text-red-400 font-bold">「⚡ 矛盾を追及する」</span>ボタンが解放されます。
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== 3. 捜査手帳モーダル（証拠品＆10人アリバイ表） ==================== -->
+    <div id="modal-notebook" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+      <div class="mansion-card rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-amber-500/50">
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+          <div class="flex items-center gap-2">
+            <span class="text-xl">📖</span>
+            <h3 class="text-lg font-bold text-amber-100">捜査手帳（証拠品・容疑者10名アリバイ表）</h3>
+          </div>
+          <button onclick="closeNotebook()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm">
+            ✕ 閉じる
+          </button>
+        </div>
+
+        <div class="flex border-b border-slate-800 bg-slate-950/40">
+          <button onclick="switchNotebookTab('suspects')" id="nb-tab-suspects" class="flex-1 py-3 text-sm font-bold border-b-2 border-amber-400 text-amber-300">
+            容疑者10名のアリバイ・証言マトリクス
+          </button>
+          <button onclick="switchNotebookTab('evidences')" id="nb-tab-evidences" class="flex-1 py-3 text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200">
+            収集した証拠品 (<span id="nb-ev-count">0</span>/9)
+          </button>
+        </div>
+
+        <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-3">
+          <div id="nb-content-suspects" class="space-y-3">
+            <!-- JSで動的生成 -->
+          </div>
+          <div id="nb-content-evidences" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- JSで動的生成 -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 4. 推理・犯人指摘モーダル ==================== -->
+    <div id="modal-deduction" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+      <div class="mansion-card rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-8 border-2 border-amber-500/60">
+        
+        <!-- ステップ1：犯人選択 -->
+        <div id="deduction-step-1">
+          <div class="text-center mb-5">
+            <span class="px-3 py-1 rounded-full bg-red-950 border border-red-500 text-red-300 text-xs font-bold">
+              最終推理 ― 第1段階
+            </span>
+            <h3 class="text-2xl font-bold text-amber-100 mt-3">オーナーを殺害した真犯人は誰だ？</h3>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">10人の容疑者の中から、真犯人を1名指名してください。</p>
+          </div>
+
+          <div id="culprit-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-6">
+            <!-- JSで10人のボタンを生成 -->
+          </div>
+
+          <div class="flex justify-between items-center pt-3 border-t border-slate-800">
+            <button onclick="closeDeduction()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm">
+              まだ捜査に戻る
+            </button>
+            <button onclick="goToStep2()" id="btn-to-step2" disabled class="px-6 py-2.5 rounded-lg bg-amber-500 disabled:bg-slate-700 disabled:text-slate-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition">
+              この人物を指名する →
+            </button>
+          </div>
+        </div>
+
+        <!-- ステップ2：決定的な証拠の選択 -->
+        <div id="deduction-step-2" class="hidden">
+          <div class="text-center mb-5">
+            <span class="px-3 py-1 rounded-full bg-amber-950 border border-amber-500 text-amber-300 text-xs font-bold">
+              最終推理 ― 第2段階
+            </span>
+            <h3 class="text-xl sm:text-2xl font-bold text-amber-100 mt-3">
+              <span id="selected-culprit-label" class="text-red-400"></span>の嘘と「死亡時刻偽装」を証明する決定的な証拠は？
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+              犯人が死亡時刻を21:45に見せかけたトリックを暴く証拠を2つ選んでください。
+            </p>
+          </div>
+
+          <div id="evidence-choice-list" class="space-y-2.5 mb-6">
+            <!-- JSで選択肢生成 -->
+          </div>
+
+          <div class="flex justify-between items-center pt-3 border-t border-slate-800">
+            <button onclick="backToStep1()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm">
+              ← 犯人選択に戻る
+            </button>
+            <button onclick="submitFinalDeduction()" id="btn-submit-deduction" disabled class="px-6 py-2.5 rounded-lg bg-red-600 disabled:bg-slate-700 disabled:text-slate-500 hover:bg-red-500 text-white font-bold text-sm transition">
+              真相を突きつける！
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ==================== 5. エンディング画面（解決 / 失敗） ==================== -->
+    <section id="screen-ending" class="hidden min-h-[85vh] flex items-center justify-center">
+      <div id="ending-card" class="mansion-card rounded-2xl p-6 sm:p-10 max-w-3xl w-full border-2">
+        <!-- JSで結果を描画 -->
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. オーディオエンジン（Web Audio API + Web Speech API）
+    //    外部音声ファイルゼロでBGM・効果音・10人ボイス合成を実現
+    // ==========================================
+    const AudioEngine = {
+      ctx: null,
+      bgmInterval: null,
+      bgmStep: 0,
+      bgmPlaying: false,
+      bgmMood: 'explore', // 'explore' | 'tense'
+      voiceMode: 'both',  // 'both' | 'tts' | 'blip' | 'mute'
+      jaVoice: null,
+
+      // ユーザー操作時にAudioContextと日本語音声を初期化
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        this.loadJapaneseVoice();
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.onvoiceschanged = () => this.loadJapaneseVoice();
+        }
+      },
+
+      loadJapaneseVoice() {
+        if (!('speechSynthesis' in window)) return;
+        const voices = window.speechSynthesis.getVoices();
+        // 日本語音声を優先選択
+        this.jaVoice = voices.find(v => v.lang.includes('ja') && (v.name.includes('Google') || v.name.includes('Nanami') || v.name.includes('Kyoko')))
+                    || voices.find(v => v.lang.includes('ja'))
+                    || null;
+      },
+
+      // ミステリーBGMの開始（時計の秒針リズム＋ゴシックピアノアルペジオ）
+      startBgm(mood = 'explore') {
+        this.init();
+        this.bgmMood = mood;
+        if (this.bgmPlaying) {
+          this.restartBgmLoop();
+          return;
+        }
+        this.bgmPlaying = true;
+        this.updateBgmButtonUI();
+        this.restartBgmLoop();
+      },
+
+      restartBgmLoop() {
+        if (this.bgmInterval) clearInterval(this.bgmInterval);
+        if (!this.bgmPlaying) return;
+
+        // 探索時はゆったり(420ms)、追及・推理時は緊迫テンポ(270ms)
+        const tempoMs = this.bgmMood === 'tense' ? 270 : 420;
+
+        // Dm (ニ短調) ベースのミステリアスな旋律周波数
+        const exploreNotes = [293.66, 349.23, 440.00, 349.23, 329.63, 392.00, 493.88, 392.00]; // D4 F4 A4 F4 E4 G4 B4 G4
+        const tenseNotes   = [293.66, 440.00, 466.16, 440.00, 277.18, 440.00, 466.16, 523.25]; // D4 A4 Bb4 A4 C#4 A4 Bb4 C5
+
+        this.bgmInterval = setInterval(() => {
+          if (!this.bgmPlaying || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const step = this.bgmStep % 8;
+
+          // 1) 時計の秒針（チク・タク音）を毎ステップ鳴らす
+          this.playTick(now, step % 2 === 0);
+
+          // 2) ピアノ風の低い旋律を鳴らす
+          const notes = this.bgmMood === 'tense' ? tenseNotes : exploreNotes;
+          const freq = notes[step];
+          this.playPianoNote(freq, now, this.bgmMood === 'tense' ? 0.045 : 0.032, 0.35);
+
+          // 4拍ごとに重厚な低音ベース
+          if (step === 0 || step === 4) {
+            const bassFreq = (step === 0) ? 146.83 : (this.bgmMood === 'tense' ? 138.59 : 130.81);
+            this.playPianoNote(bassFreq, now, 0.05, 0.7);
+          }
+
+          this.bgmStep++;
+        }, tempoMs);
+      },
+
+      stopBgm() {
+        this.bgmPlaying = false;
+        if (this.bgmInterval) {
+          clearInterval(this.bgmInterval);
+          this.bgmInterval = null;
+        }
+        this.updateBgmButtonUI();
+      },
+
+      toggleBgm() {
+        if (this.bgmPlaying) {
+          this.stopBgm();
+        } else {
+          this.startBgm(this.bgmMood);
+        }
+      },
+
+      setMood(mood) {
+        if (this.bgmMood === mood) return;
+        this.bgmMood = mood;
+        if (this.bgmPlaying) {
+          this.restartBgmLoop();
+        }
+      },
+
+      updateBgmButtonUI() {
+        const icon = document.getElementById('bgm-icon');
+        const label = document.getElementById('bgm-label');
+        const btn = document.getElementById('btn-bgm-toggle');
+        if (!icon || !label || !btn) return;
+        if (this.bgmPlaying) {
+          icon.textContent = '🎵';
+          label.textContent = 'BGM: ON';
+          btn.classList.add('bg-amber-900/50', 'border-amber-500/50', 'text-amber-200');
+          btn.classList.remove('bg-slate-800', 'border-slate-600', 'text-slate-400');
+        } else {
+          icon.textContent = '🔇';
+          label.textContent = 'BGM: OFF';
+          btn.classList.remove('bg-amber-900/50', 'border-amber-500/50', 'text-amber-200');
+          btn.classList.add('bg-slate-800', 'border-slate-600', 'text-slate-400');
+        }
+      },
+
+      // 時計の秒針音（チク・タク）
+      playTick(time, isHigh) {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(isHigh ? 1100 : 850, time);
+        gain.gain.setValueAtTime(0.018, time);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.03);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(time);
+        osc.stop(time + 0.035);
+      },
+
+      // やわらかいピアノ風シンセ音
+      playPianoNote(freq, time, vol = 0.035, duration = 0.4) {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, time);
+        gain.gain.setValueAtTime(0.001, time);
+        gain.gain.linearRampToValueAtTime(vol, time + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(time);
+        osc.stop(time + duration + 0.02);
+      },
+
+      // 効果音（SE）：移動・証拠発見・矛盾追及・ファンファーレ
+      playSfx(type) {
+        if (this.voiceMode === 'mute' && !this.bgmPlaying) return;
+        this.init();
+        const now = this.ctx.currentTime;
+
+        if (type === 'step') {
+          // 部屋移動の軽い足音
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(70, now + 0.08);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        } else if (type === 'clue') {
+          // 手がかり発見のキラキラチャイム音
+          [587.33, 880.00, 1174.66].forEach((freq, idx) => {
+            const t = now + idx * 0.07;
+            this.playPianoNote(freq, t, 0.09, 0.35);
+          });
+        } else if (type === 'contradiction') {
+          // 「矛盾あり！」の衝撃音（ドンッ！）
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(38, now + 0.38);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.42);
+        } else if (type === 'fanfare') {
+          // 事件解決ファンファーレ
+          [440, 554.37, 659.25, 880].forEach((freq, idx) => {
+            this.playPianoNote(freq, now + idx * 0.11, 0.11, 0.6);
+          });
+        }
+      },
+
+      // レトロADV風 文字送り音（キャラごとにピッチを変える）
+      playBlip(pitchHz = 520) {
+        if (this.voiceMode !== 'both' && this.voiceMode !== 'blip') return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(pitchHz + (Math.random() * 24 - 12), now);
+        gain.gain.setValueAtTime(0.025, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.035);
+      },
+
+      // 日本語ボイス読み上げ（Web Speech API）
+      speak(text, voiceConfig = { pitch: 1.0, rate: 1.08 }) {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel(); // 前の発話を即座に停止
+
+        if (this.voiceMode !== 'both' && this.voiceMode !== 'tts') return;
+
+        // カギ括弧や記号を整理して自然な読み上げにする
+        const cleanText = text
+          .replace(/[「」『』【】（）()]/g, ' ')
+          .replace(/……/g, '、')
+          .replace(/\n+/g, '。')
+          .trim();
+
+        if (!cleanText) return;
+
+        const utter = new SpeechSynthesisUtterance(cleanText);
+        utter.lang = 'ja-JP';
+        if (this.jaVoice) utter.voice = this.jaVoice;
+        utter.pitch = voiceConfig.pitch || 1.0;
+        utter.rate = voiceConfig.rate || 1.08;
+        utter.volume = 0.95;
+
+        const avatarBox = document.getElementById('dialogue-avatar-box');
+        utter.onstart = () => {
+          if (avatarBox) avatarBox.classList.add('speaking-pulse');
+        };
+        utter.onend = () => {
+          if (avatarBox) avatarBox.classList.remove('speaking-pulse');
+        };
+        utter.onerror = () => {
+          if (avatarBox) avatarBox.classList.remove('speaking-pulse');
+        };
+
+        window.speechSynthesis.speak(utter);
+      },
+
+      stopSpeech() {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+        const avatarBox = document.getElementById('dialogue-avatar-box');
+        if (avatarBox) avatarBox.classList.remove('speaking-pulse');
+      }
+    };
+
+    function toggleBgm() {
+      AudioEngine.toggleBgm();
+    }
+
+    function changeVoiceMode(mode) {
+      AudioEngine.voiceMode = mode;
+      if (mode === 'mute' || mode === 'blip') {
+        AudioEngine.stopSpeech();
+      }
+    }
+
+    // ==========================================
+    // 2. 10人それぞれの専用SVGポートレート生成関数
+    // ==========================================
+    function getSuspectSvg(id) {
+      const portraits = {
+        // 1. 執事セバスチャン（白髪・モノクル・蝶ネクタイ）
+        butler: `
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <rect width="80" height="80" fill="#1e293b"/>
+            <path d="M18 78 C18 58, 62 58, 62 78 Z" fill="#0f172a"/>
+            <polygon points="40,56 34,64 46,64" fill="#f8fafc"/>
+            <polygon points="35,58 45,58 40,62" fill="#dc2626"/>
+            <circle cx="40" cy="36" r="16" fill="#fed7aa"/>
+            <path d="M24 34 C24 18, 56 18, 56 34 C54 24, 26 24, 24 34 Z" fill="#cbd5e1"/>
+            <circle cx="34" cy="36" r="2" fill="#1e293b"/>
+            <circle cx="46" cy="36" r="2" fill="#1e293b"/>
+            <circle cx="46" cy="36" r="5" fill="none" stroke="#fbbf24" stroke-width="1.3"/>
+            <line x1="51" y1="36" x2="54" y2="48" stroke="#fbbf24" stroke-width="1"/>
+            <path d="M35 45 Q40 43 45 45" stroke="#64748b" stroke-width="1.5" fill="none"/>
+          </svg>`,
+        // 2. メイド・クララ（おさげ髪・カチューシャ・フリル）
+        maid: `
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <rect width="80" height="80" fill="#1e293b"/>
+            <circle cx="22" cy="44" r="7" fill="#78350f"/>
+            <circle cx="58" cy="44" r="7" fill="#78350f"/>
+            <path d="M20 78 C20 58, 60 58, 60 78 Z" fill="#111827"/>
+            <path d="M28 58 L40 70 L52 58 Z" fill="#f8fafc"/>
+            <circle cx="40" cy="37" r="15" fill="#ffedd5"/>
+            <path d="M25 35 C25 19, 55 19, 55 35 C50 26, 30 26, 25 35 Z" fill="#92400e"/>
+            <path d="M26 24 Q40 16 54 24" stroke="#f8fafc" stroke-width="3.5" fill="none"/>
+            <circle cx="34" cy="37" r="2.2" fill="#1e293b"/>
+            <circle cx="46" cy="37" r="2.2" fill="#1e293b"/>
+            <path d="M37 45 Q40 47 43 45" stroke="#e11d48" stroke-width="1.5" fill="none"/>
+          </svg>`,
+        // 3. 料理長ガストン（コック帽・立派な口ひげ）
+        chef: `
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <rect width="80" height="80" fill="#1e293b"/>
+            <path d="M16 78 C16 58, 64 58, 64 78 Z" fill="#f8fafc"/>
+            <circle cx="40" cy="40" r="15" fill="#fdba74"/>
+            <rect x="27" y="14" width="26" height="14" rx="4" fill="#f8fafc"/>
+            <circle cx="30" cy="14" r="6" fill="#f8fafc"/>
+            <circle cx="40" cy="12" r="7" fill="#f8fafc"/>
+            <circle cx="50" cy="14" r="6" fill="#f8fafc"/>
+            <circle cx="34" cy="38" r="2" fill="#1e293b"/>
+            <circle cx="46" cy="38" r="2" fill="#1e293b"/>
+            <path d="M30 46 Q35 42 40 46 Q45 42 50 46" stroke="#334155" stroke-width="3" fill="none"/>
+          </svg>`,
+        // 4. 医師ブラック（丸眼鏡・落ち着いたスーツ）
+        doctor: `
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <rect width="80" height="80" fill="#1e293b"/>
+            <path d="M18 78 C18 58, 62 58, 62 78 Z" fill="#334155"/>
+            <polygon points="34,58 46,58 40,74" fill="#e2e8f0"/>
+            <circle cx="40" cy="36" r="15" fill="#fed7aa"/>
+            <path d="M25 32 C25 18, 55 18, 55 32 Z" fill="#475569"/>
+            <circle cx="34" cy="36" r="4.5" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+            <circle cx="46" cy="36" r="4.5" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+            <line x1="38.5" y1="36" x2="41.5" y2="36" stroke="#cbd5e1" stroke-width="1.5"/>
+            <line x1="35" y1="45" x2="45" y2="45" stroke="#475569" stroke-width="1.8"/>
+          </svg>`,
+        // 5. 作家アーサー（ベレー帽・無精ひげ・マフラー）
+        writer: `
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <rect width="80" height="80" fill="#1e293b"/>
+            <path d="M18 78 C18 58, 62 58, 62 78 Z" fill="#7c2d12"/>
+            <rect x="28" y="55" width="24" height="8" rx="3" fill="#d97706"/>
+            <circle cx="40" cy="37" r="15" fill="#fed7aa"/>
+            <ellipse cx="42" cy="21" rx="18" ry="7" fill="#1e1b4b"/>
+            <path d="M32 36 Q34 38 36 36" stroke="#1e293b" stroke-width="1.8" fill="none"/>
+            <path d="M44 36 Q46 38 48 36" stroke="#1e293b" stroke-width="1.8" fill="none"/>
+            <path d="M35 46 Q40 48 45 46" stroke="#64748b" stroke-width="1.5" fill="none"/>
+          </svg>`,
+        // 6. 令嬢ソフィア（金髪縦ロール・ティアラ・ドレス）
+        lady: `
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <rect width="80" height="80" fill="#1e293b"/>
+            <ellipse cx="23" cy="46" rx="6" ry="14" fill="#facc15"/>
+            <ellipse cx="57" cy="46" rx="6" ry="14" fill="#facc15"/>
+            <path d="M20 78 C20 58, 60 58, 60 78 Z" fill="#be185d"/>
+            <circle cx="40" cy="37" r="15" fill="#ffedd5"/>
+            <path d="M24 35 C24 18, 56 18, 56 35 C50 25, 30 25, 24 35 Z" fill="#eab308"/>
+            <polygon points="35,21 40,14 45,21" fill="#fbbf24"/>
+            <circle cx="34" cy="37" r="2.2" fill="#1e293b"/>
+            <circle cx="46" cy="37" r="2.2" fill="#1e293b"/>
+            <circle cx="40" cy="45" r="2" fill="#f43f5e"/>
+          </svg>`,
+        // 7. ピアニスト・レオン（長髪・燕尾服風）
+        pianist: `
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <rect width="80" height="80" fill="#1e293b"/>
+            <path d="M22 36 L20 62 L60 62 L58 36 Z" fill="#312e81"/>
+            <path d="M18 78 C18 58, 62 58, 62 78 Z" fill="#0f172a"/>
+            <circle cx="40" cy="37" r="15" fill="#ffedd5"/>
+            <path d="M24 34 C24 17, 56 17, 56 34 L48 26 L38 32 L30 26 Z" fill="#4338ca"/>
+            <circle cx="34" cy="37" r="2" fill="#1e293b"/>
+            <circle cx="46" cy="37" r="2" fill="#1e293b"/>
+            <path d="M36 45 Q40 47 44 45" stroke="#475569" stroke-width="1.5" fill="none"/>
+          </svg>`,
+        // 8. 姪エマ（黒髪ボブ・赤いリボン）
+        niece: `
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <rect width="80" height="80" fill="#1e293b"/>
+            <path d="M22 35 L22 56 L58 56 L58 35 Z" fill="#1e1b4b"/>
+            <path d="M20 78 C20 58, 60 58, 60 78 Z" fill="#991b1b"/>
+            <circle cx="40" cy="37" r="15" fill="#ffedd5"/>
+            <path d="M24 36 C24 19, 56 19, 56 36 C50 28, 30 28, 24 36 Z" fill="#0f172a"/>
+            <polygon points="48,22 56,18 54,26" fill="#ef4444"/>
+            <circle cx="34" cy="37" r="2.3" fill="#1e293b"/>
+            <circle cx="46" cy="37" r="2.3" fill="#1e293b"/>
+            <path d="M36 45 Q40 43 44 45" stroke="#e11d48" stroke-width="1.6" fill="none"/>
+          </svg>`,
+        // 9. 秘書レイチェル（アップヘア・シャープな眼鏡）
+        secretary: `
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <rect width="80" height="80" fill="#1e293b"/>
+            <circle cx="40" cy="16" r="7" fill="#581c87"/>
+            <path d="M20 78 C20 58, 60 58, 60 78 Z" fill="#4c1d95"/>
+            <circle cx="40" cy="37" r="15" fill="#ffedd5"/>
+            <path d="M25 34 C25 19, 55 19, 55 34 L42 26 Z" fill="#6b21a8"/>
+            <rect x="29" y="34" width="9" height="5" rx="1" fill="none" stroke="#f8fafc" stroke-width="1.3"/>
+            <rect x="42" y="34" width="9" height="5" rx="1" fill="none" stroke="#f8fafc" stroke-width="1.3"/>
+            <line x1="38" y1="36" x2="42" y2="36" stroke="#f8fafc" stroke-width="1.3"/>
+            <line x1="36" y1="45" x2="44" y2="45" stroke="#9f1239" stroke-width="1.6"/>
+          </svg>`,
+        // 10. 実業家ヴィンセント（オールバック・葉巻風・高級スーツ）
+        businessman: `
+          <svg viewBox="0 0 80 80" class="w-full h-full">
+            <rect width="80" height="80" fill="#1e293b"/>
+            <path d="M16 78 C16 58, 64 58, 64 78 Z" fill="#064e3b"/>
+            <polygon points="36,58 44,58 40,74" fill="#fbbf24"/>
+            <circle cx="40" cy="36" r="16" fill="#fdba74"/>
+            <path d="M24 31 C24 17, 56 17, 56 31 L52 24 L28 24 Z" fill="#1e293b"/>
+            <line x1="30" y1="32" x2="37" y2="34" stroke="#1e293b" stroke-width="2"/>
+            <line x1="50" y1="32" x2="43" y2="34" stroke="#1e293b" stroke-width="2"/>
+            <circle cx="34" cy="37" r="2" fill="#1e293b"/>
+            <circle cx="46" cy="37" r="2" fill="#1e293b"/>
+            <path d="M35 46 L45 45" stroke="#451a03" stroke-width="2"/>
+          </svg>`
+      };
+      return portraits[id] || portraits.butler;
+    }
+
+    // 現場検証時のSVGアイコン
+    function getInspectSvg(iconEmoji) {
+      return `
+        <div class="w-full h-full flex items-center justify-center bg-slate-900 text-3xl sm:text-4xl">
+          ${iconEmoji || '🔎'}
+        </div>`;
+    }
+
+    // ==========================================
+    // 3. ゲームデータ定義（5つの部屋・9つの証拠・10人の容疑者）
+    // ==========================================
+    const ROOMS = {
+      study: {
+        id: 'study',
+        name: '書斎（事件現場）',
+        icon: '🕯️',
+        desc: '重厚なマホガニーの机と暖炉がある部屋。オーナーのヴィクターが椅子に座ったまま絶命している。',
+        inspects: [
+          {
+            id: 'desk_memo',
+            label: 'オーナーのデスクと習慣メモ',
+            evidenceId: 'ev_habit',
+            speaker: '現場検証：デスク',
+            icon: '📜',
+            text: 'デスクの手帳にオーナーの毎日の日課が記されている。\n『毎晩21:30、就寝前のワインを飲む際に愛用の懐中時計のゼンマイを自分で巻くこと』\nまた、テーブルには毒が混入されたと思われる割れたワイングラスが転がっている。'
+          },
+          {
+            id: 'pocket_watch',
+            label: '床に落ちた懐中時計',
+            evidenceId: 'ev_watch',
+            speaker: '現場検証：懐中時計',
+            icon: '⌚',
+            text: 'ガラスが割れ、針は【21:45】を指して止まっている。\n……奇妙なことに、時計のゼンマイは限界までギチギチに巻き切られていた。毎晩21:30に巻くはずの時計が、まるで誰かに無理やり針を回されて壊されたかのようだ。'
+          },
+          {
+            id: 'study_door',
+            label: '書斎のドアと鍵',
+            evidenceId: 'ev_door',
+            speaker: '現場検証：書斎のドア',
+            icon: '🔑',
+            text: '重厚な木製ドア。内側から鍵がかかっていたが、合鍵は執事のセバスチャンが管理している。\nドアノブに不自然な擦り傷はない。'
+          }
+        ]
+      },
+      lobby: {
+        id: 'lobby',
+        name: 'ロビー（談話室）',
+        icon: '🕰️',
+        desc: '吹き抜けの広間。22時に鐘を鳴らす大きな振り子時計とグランドピアノがある。4人の招待客が集まっている。',
+        inspects: [
+          {
+            id: 'pendulum_clock',
+            label: '大きな振り子時計',
+            evidenceId: 'ev_lobby_clock',
+            speaker: '現場検証：振り子時計',
+            icon: '🕰️',
+            text: 'ロビーの象徴である大型の振り子時計。よく見ると自分の腕時計より【5分遅れている】！\nつまり、この時計が22:00の鐘を鳴らしたとき、実際の時刻は22:05だったことになる。'
+          },
+          {
+            id: 'lobby_sofa',
+            label: 'ソファの隙間',
+            evidenceId: 'ev_sleeping_pills',
+            speaker: '現場検証：ソファ',
+            icon: '💊',
+            text: '作家のアーサーが眠っていたソファのクッションの隙間から、強力な『睡眠導入剤の空き袋』が見つかった。相当深く眠り込んでいたようだ。'
+          },
+          {
+            id: 'grand_piano',
+            label: 'グランドピアノ',
+            evidenceId: null,
+            speaker: '現場検証：グランドピアノ',
+            icon: '🎹',
+            text: 'ピアニストのレオンが演奏していたピアノ。譜面台には長いクラシック曲の楽譜が開かれたままになっている。'
+          }
+        ]
+      },
+      dining: {
+        id: 'dining',
+        name: 'ダイニング（食堂）',
+        icon: '🍽️',
+        desc: '誕生パーティーが行われた大食堂。テーブルには片付け途中の銀食器が並んでいる。',
+        inspects: [
+          {
+            id: 'tableware',
+            label: '片付けかけの食器と布巾',
+            evidenceId: 'ev_towel',
+            speaker: '現場検証：ダイニング',
+            icon: '🧺',
+            text: 'メイドのクララが拭いていたグラスと銀食器。\nメモ書きがあり『21:35 布巾が濡れたため厨房へ予備を取りに行く』と走り書きされている。'
+          },
+          {
+            id: 'wine_rack',
+            label: 'ワインセラーの記録帳',
+            evidenceId: null,
+            speaker: '現場検証：ワイン記録帳',
+            icon: '🍷',
+            text: '今夜21:30にオーナーの書斎へ運ぶため、最高級の赤ワインが1本持ち出された記録がある。担当者は「執事セバスチャン」だ。'
+          }
+        ]
+      },
+      kitchen: {
+        id: 'kitchen',
+        name: '厨房（キッチン）',
+        icon: '🔪',
+        desc: '調理場と裏口への通路がある。執事と料理長が作業をしている。',
+        inspects: [
+          {
+            id: 'kitchen_trash',
+            label: '裏口近くのゴミ箱',
+            evidenceId: 'ev_metal_pin',
+            speaker: '現場検証：厨房のゴミ箱',
+            icon: '📌',
+            text: '生ゴミの奥から、先端が折れ曲がった【細い金属ピン】と、ガラスの微細な破片が見つかった！\n金属ピンの先端には、懐中時計の真鍮（しんちゅう）と同じ金色の擦り跡が付着している。時計の針を無理やり進めて壊すのに使った道具に違いない！'
+          },
+          {
+            id: 'kitchen_sink',
+            label: 'シンクとワインボトル',
+            evidenceId: null,
+            speaker: '現場検証：シンク',
+            icon: '🍾',
+            text: 'オーナーに運ばれたものと同じ銘柄のワインボトルが空になって洗われている。ラベルの裏に微かな白い粉末の跡が残っている。'
+          }
+        ]
+      },
+      corridor: {
+        id: 'corridor',
+        name: '2階・客室廊下',
+        icon: '🚪',
+        desc: '宿泊客の個室と書斎へ続く静かな廊下。窓の外では猛吹雪が吹き荒れている。',
+        inspects: [
+          {
+            id: 'wet_floor',
+            label: '廊下の濡れた床の跡',
+            evidenceId: 'ev_wet_footprints',
+            speaker: '現場検証：2階廊下の床',
+            icon: '👣',
+            text: '客室の前から書斎の近くまで、風呂上がりと思われる湿ったスリッパの足跡が点々と続いている。21:55頃に誰かが部屋を出て歩き回った跡だ。'
+          },
+          {
+            id: 'handkerchief',
+            label: '書斎前の床に落ちたハンカチ',
+            evidenceId: 'ev_handkerchief',
+            speaker: '現場検証：書斎前の床',
+            icon: '🧣',
+            text: '書斎のドアのすぐ脇に、女性用の高級レースのハンカチが落ちている。『E.K.』というイニシャルの刺繍が入っている（姪のエマのものだ）。'
+          }
+        ]
+      }
+    };
+
+    const EVIDENCES = {
+      ev_habit: { id: 'ev_habit', name: 'オーナーの日課メモ', desc: '毎晩21:30にオーナー自身が懐中時計のゼンマイを巻く習慣があったという記録。' },
+      ev_watch: { id: 'ev_watch', name: '21:45で止まった懐中時計', desc: '針は21:45を指しているが、ゼンマイは限界まで巻き切られており、21:30以降に針を動かして壊された形跡がある。' },
+      ev_door: { id: 'ev_door', name: '書斎の施錠状況', desc: '書斎は内側から施錠されていた。合鍵を持つのは執事のセバスチャンのみ。' },
+      ev_lobby_clock: { id: 'ev_lobby_clock', name: 'ロビー時計の5分遅れ', desc: 'ロビーの振り子時計は実際より5分遅れていた（時計の22:00は実際の22:05）。' },
+      ev_sleeping_pills: { id: 'ev_sleeping_pills', name: '睡眠薬の空き袋', desc: 'ロビーのソファから発見。作家アーサーが熟睡していた証拠。' },
+      ev_towel: { id: 'ev_towel', name: 'メイドの作業メモ', desc: 'メイドのクララが21:35頃に布巾を取りに厨房へ行った記録。' },
+      ev_metal_pin: { id: 'ev_metal_pin', name: '曲がった金属ピン', desc: '厨房のゴミ箱から発見。先端に時計の針をこじ開けて進めた真鍮の擦り跡がある。' },
+      ev_wet_footprints: { id: 'ev_wet_footprints', name: '2階廊下の湿った足跡', desc: '21:55頃に誰かが2階の客室から書斎方面へ歩いた痕跡。' },
+      ev_handkerchief: { id: 'ev_handkerchief', name: 'イニシャル入りのハンカチ', desc: '書斎のドア前で発見された姪エマのハンカチ。彼女が書斎前にいた証拠。' }
+    };
+
+    // 10人の容疑者データ（個別の声の高さ pitch・速さ rate・文字音 blipHz 付き）
+    const SUSPECTS = [
+      {
+        id: 'butler',
+        name: '執事 セバスチャン',
+        role: '館の管理人',
+        room: 'kitchen',
+        groupKey: 'staff',
+        group: '使用人グループ',
+        voice: { pitch: 0.78, rate: 1.02, blipHz: 310 },
+        basicText: '「21:30に書斎へワインをお運びしましたが、旦那様はお元気でした。その後は22:00までずっと厨房で翌朝の仕込みをしておりました。」',
+        unlockCondition: (state) => state.suspects.maid.pursueHeard || state.suspects.chef.pursueHeard || state.evidences.has('ev_metal_pin'),
+        pursueButtonLabel: '厨房不在とゴミ箱のピンを追及',
+        pursueText: '「なっ……！ 21:35に厨房にいなかった？ ゴミ箱の金属ピン……？\nそ、それは少しお手洗いへ席を外しただけです！ ピンなど私は知りません！」'
+      },
+      {
+        id: 'maid',
+        name: 'メイド クララ',
+        role: '新人使用人',
+        room: 'dining',
+        groupKey: 'staff',
+        group: '使用人グループ',
+        voice: { pitch: 1.38, rate: 1.12, blipHz: 680 },
+        basicText: '「私は21:30から22:00まで、ずっとダイニングでパーティーの食器を拭いていました。事件のことは何も……。」',
+        unlockCondition: (state) => state.suspects.butler.basicHeard && state.evidences.has('ev_towel'),
+        pursueButtonLabel: '21:35の厨房での目撃を聞く',
+        pursueText: '「あ、はい……実は21:35頃に新しい布巾を取りに厨房へ入ったのですが、その時セバスチャンさんは厨房にいらっしゃいませんでした。どこへ行かれていたのか……。」'
+      },
+      {
+        id: 'chef',
+        name: '料理長 ガストン',
+        role: '専属シェフ',
+        room: 'kitchen',
+        groupKey: 'staff',
+        group: '使用人グループ',
+        voice: { pitch: 0.72, rate: 1.05, blipHz: 280 },
+        basicText: '「俺は21:30過ぎに厨房を出て、吹雪で埋まった裏口の雪かきをしてたんだ。セバスチャンはずっと中にいたはずだぜ。」',
+        unlockCondition: (state) => state.evidences.has('ev_metal_pin'),
+        pursueButtonLabel: '裏口のゴミ箱について追及する',
+        pursueText: '「ちっ、バレたか……。実は雪かきをサボって裏口でタバコを吸ってたんだ。それで21:42頃、セバスチャンが慌てた様子で厨房から出てきて、そのゴミ箱に何かを放り込むのを見たんだ。」'
+      },
+      {
+        id: 'doctor',
+        name: '医師 ブラック',
+        role: '主治医・招待客',
+        room: 'lobby',
+        groupKey: 'lobby',
+        group: 'ロビー滞在グループ',
+        voice: { pitch: 0.85, rate: 1.0, blipHz: 350 },
+        basicText: '「私は21:30から22:00まで、ずっとロビーの暖炉の前で医学書を読んでいましたよ。一歩も動いていません。」',
+        unlockCondition: (state) => state.suspects.businessman.pursueHeard,
+        pursueButtonLabel: '21:55に2階廊下で目撃された件を追及',
+        pursueText: '「……観念しました。実はオーナーに多額の借金があり、21:50頃にロビーを抜け出して書斎から借用書を盗もうとしたのです。ですがドアに鍵がかかっていて中には入れず、21:55に廊下でヴィンセント氏と鉢合わせて引き返しました。」'
+      },
+      {
+        id: 'writer',
+        name: '作家 アーサー',
+        role: '招待客',
+        room: 'lobby',
+        groupKey: 'lobby',
+        group: 'ロビー滞在グループ',
+        voice: { pitch: 0.92, rate: 0.96, blipHz: 390 },
+        basicText: '「21:30からロビーのソファで横になっていましたが、22:00の振り子時計の鐘の音で目を覚ましました。ブラック医師もずっといたはずです。」',
+        unlockCondition: (state) => state.evidences.has('ev_sleeping_pills'),
+        pursueButtonLabel: 'ソファの睡眠薬の袋を突きつける',
+        pursueText: '「ぐっ……不眠症でしてね、21:30に強い睡眠薬を飲んで泥のように眠っていました。ただ寝る直前の21:32頃、執事が書斎の階段から急いで厨房へ戻る姿だけは目に入りましたよ。」'
+      },
+      {
+        id: 'lady',
+        name: '令嬢 ソフィア',
+        role: '社交界の友人',
+        room: 'lobby',
+        groupKey: 'lobby',
+        group: 'ロビー滞在グループ',
+        voice: { pitch: 1.32, rate: 1.06, blipHz: 640 },
+        basicText: '「私はずっとロビーでレオン様の美しいピアノ演奏に聴き入っておりましたわ。21:30から22:00までずっとです。」',
+        unlockCondition: (state) => state.suspects.pianist.pursueHeard,
+        pursueButtonLabel: '21:45に席を外した証言を突きつける',
+        pursueText: '「あら、見られていましたのね。21:45頃にどうしてもスマホの電波が入らないか玄関ホールへ確認しに出ていただけですわ。2階には上がっておりません。」'
+      },
+      {
+        id: 'pianist',
+        name: 'ピアニスト レオン',
+        role: '招かれた演奏家',
+        room: 'lobby',
+        groupKey: 'lobby',
+        group: 'ロビー滞在グループ',
+        voice: { pitch: 1.05, rate: 1.08, blipHz: 480 },
+        basicText: '「ロビーの時計を見て、21:30から22:00の鐘が鳴るまでずっとピアノを弾いていました。ソフィア様も聴いておられましたよ。」',
+        unlockCondition: (state) => state.evidences.has('ev_lobby_clock'),
+        pursueButtonLabel: 'ロビー時計が5分遅れている件を指摘',
+        pursueText: '「えっ、あの時計が5分遅れていたのですか！？ ということは実際は21:55まで弾いていたことになりますね……。そういえば演奏中、21:45頃にソフィア様が一度席を外して玄関の方へ行かれました。」'
+      },
+      {
+        id: 'niece',
+        name: '姪 エマ',
+        role: '遺産相続人',
+        room: 'study',
+        groupKey: '2f',
+        group: '2階・単独行動グループ',
+        voice: { pitch: 1.42, rate: 1.15, blipHz: 710 },
+        basicText: '「私は21:40頃に書斎の前を通りましたが、中から伯父様の『ゴホン』という咳払いが聞こえたので、邪魔をしてはいけないと思い部屋に戻りました。」',
+        unlockCondition: (state) => state.suspects.secretary.pursueHeard || state.evidences.has('ev_handkerchief'),
+        pursueButtonLabel: '書斎前のハンカチと盗み聞きを追及',
+        pursueText: '「……ごめんなさい！ 実は私、伯父様から勘当される話を盗み聞きしようと21:40にドアの前に立っていました。でも中からは何の音も聞こえなかったんです……！ 疑われるのが怖くて『咳払いを聞いた』と嘘をつきました。」'
+      },
+      {
+        id: 'secretary',
+        name: '秘書 レイチェル',
+        role: 'オーナーの側近',
+        room: 'study',
+        groupKey: '2f',
+        group: '2階・単独行動グループ',
+        voice: { pitch: 1.22, rate: 1.08, blipHz: 590 },
+        basicText: '「21:30以降は2階の自室で明日の会議資料を整理しておりました。一歩も部屋を出ておりませんので何も知りません。」',
+        unlockCondition: (state) => state.suspects.niece.basicHeard,
+        pursueButtonLabel: '2階の廊下の様子について追及する',
+        pursueText: '「……実は21:40頃、少し廊下の様子をドアの隙間から覗いていました。その時、エマ様が書斎のドアに耳を当てて立っているのを見ました。エマ様が中から声を聞いたようには見えませんでしたね。」'
+      },
+      {
+        id: 'businessman',
+        name: '実業家 ヴィンセント',
+        role: '共同経営者',
+        room: 'corridor',
+        groupKey: '2f',
+        group: '2階・単独行動グループ',
+        voice: { pitch: 0.75, rate: 1.04, blipHz: 300 },
+        basicText: '「21:30から22:00まで2階の自室でシャワーを浴びていた。ビジネス上の意見の食い違いはあったが、殺す理由などない。」',
+        unlockCondition: (state) => state.evidences.has('ev_wet_footprints'),
+        pursueButtonLabel: '廊下の濡れた足跡を突きつける',
+        pursueText: '「フン、鋭いな。シャワーを浴びた後、21:55に書斎へ直談判に行こうと廊下に出たのは事実だ。だが書斎の前でブラック医師と鉢合わせしてな、二人ともドアに鍵がかかっているのを確認して引き返したんだ。」'
+      }
+    ];
+
+    // ==========================================
+    // 4. ゲーム状態管理＆タイプライター演出
+    // ==========================================
+    const gameState = {
+      currentRoom: 'study',
+      suspectFilter: 'room', // 'room' | 'all' | 'staff' | 'lobby' | '2f'
+      evidences: new Set(),
+      suspects: {},
+      selectedCulpritId: null,
+      selectedEvidenceIds: new Set(),
+      // 現在のセリフ情報（再再生・スキップ用）
+      currentDialogue: {
+        speaker: '',
+        text: '',
+        voiceConfig: null,
+        timer: null,
+        isTyping: false
+      }
+    };
+
+    function initGameState() {
+      gameState.currentRoom = 'study';
+      gameState.suspectFilter = 'room';
+      gameState.evidences = new Set();
+      gameState.suspects = {};
+      SUSPECTS.forEach(s => {
+        gameState.suspects[s.id] = {
+          basicHeard: false,
+          pursueHeard: false
+        };
+      });
+      gameState.selectedCulpritId = null;
+      gameState.selectedEvidenceIds = new Set();
+    }
+
+    // 吹雪エフェクト生成
+    function createSnowflakes() {
+      const container = document.getElementById('snow-layer');
+      container.innerHTML = '';
+      for (let i = 0; i < 34; i++) {
+        const flake = document.createElement('div');
+        flake.className = 'snowflake';
+        const size = Math.random() * 4 + 2;
+        flake.style.width = `${size}px`;
+        flake.style.height = `${size}px`;
+        flake.style.left = `${Math.random() * 100}%`;
+        flake.style.animationDuration = `${Math.random() * 6 + 5}s`;
+        flake.style.animationDelay = `${Math.random() * 5}s`;
+        container.appendChild(flake);
+      }
+    }
+
+    // ゲーム開始
+    function startGame() {
+      initGameState();
+      AudioEngine.startBgm('explore');
+      document.getElementById('screen-title').classList.add('hidden');
+      document.getElementById('screen-ending').classList.add('hidden');
+      document.getElementById('screen-game').classList.remove('hidden');
+      updateCounters();
+      moveRoom('study', true);
+      showMessage({
+        speaker: '捜査開始',
+        text: '夜22:00、クロノス館の書斎でオーナーのヴィクターが遺体で発見された。\nまずは5つの部屋を調べて証拠を集め、10人の容疑者からアリバイを聞き出そう。',
+        isNewDiscovery: false,
+        avatarHtml: getInspectSvg('🕯️'),
+        voiceConfig: null
+      });
+    }
+
+    // 部屋移動
+    function moveRoom(roomId, silent = false) {
+      if (!silent) AudioEngine.playSfx('step');
+      gameState.currentRoom = roomId;
+      const room = ROOMS[roomId];
+
+      // ヘッダーの現在地バッジ更新
+      document.getElementById('header-room-badge').textContent = room.name;
+
+      // タブのアクティブ状態更新
+      document.querySelectorAll('.room-tab').forEach(btn => {
+        btn.classList.remove('bg-amber-600', 'text-slate-950', 'border-amber-300', 'shadow-md');
+        btn.classList.add('bg-slate-900/90', 'text-slate-300', 'border-slate-700', 'hover:border-amber-500');
+      });
+      const activeTab = document.getElementById(`tab-${roomId}`);
+      activeTab.classList.remove('bg-slate-900/90', 'text-slate-300', 'border-slate-700', 'hover:border-amber-500');
+      activeTab.classList.add('bg-amber-600', 'text-slate-950', 'border-amber-300', 'shadow-md');
+
+      // 部屋ビジュアル更新
+      document.getElementById('room-title').textContent = room.name;
+      document.getElementById('room-desc').textContent = room.desc;
+      document.getElementById('room-icon-box').textContent = room.icon;
+
+      // 「調べる」ボタン描画
+      const inspectContainer = document.getElementById('inspect-buttons');
+      inspectContainer.innerHTML = '';
+      room.inspects.forEach(item => {
+        const isCollected = item.evidenceId && gameState.evidences.has(item.evidenceId);
+        const btn = document.createElement('button');
+        btn.className = 'btn-command rounded-xl p-3 text-left flex items-center justify-between gap-2 text-xs sm:text-sm';
+        btn.innerHTML = `
+          <span class="font-semibold text-slate-100">${item.label}</span>
+          ${isCollected 
+            ? '<span class="shrink-0 px-2 py-0.5 rounded bg-emerald-950 border border-emerald-500/60 text-emerald-300 text-[11px]">入手済</span>' 
+            : item.evidenceId 
+              ? '<span class="shrink-0 px-2 py-0.5 rounded bg-amber-950/80 border border-amber-500/50 text-amber-300 text-[11px]">調べる</span>'
+              : '<span class="shrink-0 text-slate-400 text-[11px]">確認</span>'
+          }
+        `;
+        btn.onclick = () => handleInspect(item);
+        inspectContainer.appendChild(btn);
+      });
+
+      // 容疑者リスト描画
+      renderSuspectList();
+    }
+
+    // 調べるアクション
+    function handleInspect(item) {
+      let isNewDiscovery = false;
+      if (item.evidenceId && !gameState.evidences.has(item.evidenceId)) {
+        gameState.evidences.add(item.evidenceId);
+        isNewDiscovery = true;
+        AudioEngine.playSfx('clue');
+      } else {
+        AudioEngine.playSfx('step');
+      }
+      updateCounters();
+      moveRoom(gameState.currentRoom, true);
+      showMessage({
+        speaker: item.speaker,
+        text: item.text,
+        isNewDiscovery,
+        avatarHtml: getInspectSvg(item.icon),
+        voiceConfig: { pitch: 0.98, rate: 1.12, blipHz: 440 }
+      });
+    }
+
+    // 容疑者フィルタ切替
+    function setSuspectFilter(filterKey) {
+      gameState.suspectFilter = filterKey;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('bg-amber-600', 'text-slate-950');
+        btn.classList.add('bg-slate-800', 'text-slate-300');
+      });
+      const activeBtn = document.getElementById(`filter-${filterKey}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('bg-slate-800', 'text-slate-300');
+        activeBtn.classList.add('bg-amber-600', 'text-slate-950');
+      }
+      renderSuspectList();
+    }
+
+    // 容疑者カード一覧を描画
+    function renderSuspectList() {
+      const container = document.getElementById('suspect-list');
+      let filtered = SUSPECTS;
+      if (gameState.suspectFilter === 'room') {
+        filtered = SUSPECTS.filter(s => s.room === gameState.currentRoom);
+      } else if (gameState.suspectFilter !== 'all') {
+        filtered = SUSPECTS.filter(s => s.groupKey === gameState.suspectFilter);
+      }
+
+      document.getElementById('room-suspect-count').textContent = `${filtered.length}名表示`;
+      container.innerHTML = '';
+
+      filtered.forEach(suspect => {
+        const st = gameState.suspects[suspect.id];
+        const canPursue = suspect.unlockCondition(gameState);
+        const roomLabel = ROOMS[suspect.room].name.replace('（事件現場）', '');
+
+        const card = document.createElement('div');
+        card.className = 'rounded-xl p-3 bg-slate-950/70 border border-slate-800 hover:border-slate-700 transition space-y-2.5';
+        card.innerHTML = `
+          <div class="flex items-center gap-3">
+            <!-- SVGポートレート -->
+            <div class="shrink-0 w-12 h-12 rounded-lg overflow-hidden border border-amber-500/40 bg-slate-900">
+              ${getSuspectSvg(suspect.id)}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="font-bold text-amber-100 text-sm flex flex-wrap items-center gap-1.5">
+                <span class="truncate">${suspect.name}</span>
+                ${st.pursueHeard 
+                  ? '<span class="px-1.5 py-0.5 rounded text-[10px] bg-red-950 border border-red-500/60 text-red-300">追及済</span>' 
+                  : st.basicHeard 
+                    ? '<span class="px-1.5 py-0.5 rounded text-[10px] bg-sky-950 border border-sky-500/50 text-sky-300">聴取済</span>' 
+                    : '<span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-400">未聴取</span>'
+                }
+              </div>
+              <div class="text-[11px] text-slate-400 truncate">${suspect.role} ・ 滞在：${roomLabel}</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="talkSuspect('${suspect.id}', 'basic')" class="flex-1 min-w-[110px] btn-command px-2.5 py-2 rounded-lg text-xs font-semibold text-amber-100">
+              💬 聞き込み
+            </button>
+            ${canPursue ? `
+              <button onclick="talkSuspect('${suspect.id}', 'pursue')" class="flex-1 min-w-[140px] btn-pursue px-2.5 py-2 rounded-lg text-xs font-bold text-amber-200">
+                ⚡ ${suspect.pursueButtonLabel}
+              </button>
+            ` : `
+              <div class="flex-1 min-w-[140px] px-2.5 py-2 rounded-lg bg-slate-900/80 border border-slate-800 text-[11px] text-slate-500 text-center">
+                🔒 矛盾する証拠が未発見
+              </div>
+            `}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // 容疑者との会話（ボイス＋文字送り＋追及時BGM切替）
+    function talkSuspect(suspectId, mode) {
+      const suspect = SUSPECTS.find(s => s.id === suspectId);
+      const st = gameState.suspects[suspectId];
+      let isNew = false;
+
+      if (mode === 'basic') {
+        if (!st.basicHeard) {
+          st.basicHeard = true;
+          isNew = true;
+        }
+        AudioEngine.setMood('explore');
+        showMessage({
+          speaker: `${suspect.name}（${suspect.role}）`,
+          text: suspect.basicText,
+          isNewDiscovery: isNew,
+          avatarHtml: getSuspectSvg(suspect.id),
+          voiceConfig: suspect.voice
+        });
+      } else if (mode === 'pursue') {
+        if (!st.pursueHeard) {
+          st.pursueHeard = true;
+          isNew = true;
+        }
+        // 「矛盾あり！」効果音＆緊迫BGMへシフト
+        AudioEngine.playSfx('contradiction');
+        AudioEngine.setMood('tense');
+        showMessage({
+          speaker: `⚡ 追及：${suspect.name}`,
+          text: suspect.pursueText,
+          isNewDiscovery: isNew,
+          avatarHtml: getSuspectSvg(suspect.id),
+          voiceConfig: { ...suspect.voice, rate: suspect.voice.rate + 0.08 }
+        });
+      }
+
+      updateCounters();
+      renderSuspectList();
+    }
+
+    // メッセージ表示（タイプライター演出＋ボイス再生）
+    function showMessage({ speaker, text, isNewDiscovery, avatarHtml, voiceConfig }) {
+      // 進行中のタイマーや音声をリセット
+      if (gameState.currentDialogue.timer) {
+        clearInterval(gameState.currentDialogue.timer);
+        gameState.currentDialogue.timer = null;
+      }
+      AudioEngine.stopSpeech();
+
+      gameState.currentDialogue.speaker = speaker;
+      gameState.currentDialogue.text = text;
+      gameState.currentDialogue.voiceConfig = voiceConfig;
+      gameState.currentDialogue.isTyping = true;
+
+      document.getElementById('speaker-name').textContent = speaker;
+      if (avatarHtml) {
+        document.getElementById('dialogue-avatar-box').innerHTML = avatarHtml;
+      }
+
+      const badge = document.getElementById('discovery-badge');
+      if (isNewDiscovery) {
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      // 再生ボタン・スキップボタン表示制御
+      const replayBtn = document.getElementById('btn-replay-voice');
+      const skipBtn = document.getElementById('btn-skip-type');
+      if (voiceConfig) {
+        replayBtn.classList.remove('hidden');
+        AudioEngine.speak(text, voiceConfig);
+      } else {
+        replayBtn.classList.add('hidden');
+      }
+      skipBtn.classList.remove('hidden');
+
+      // 1文字ずつタイプライター表示
+      const msgBox = document.getElementById('message-box');
+      msgBox.textContent = '';
+      let index = 0;
+      const blipHz = (voiceConfig && voiceConfig.blipHz) ? voiceConfig.blipHz : 460;
+
+      gameState.currentDialogue.timer = setInterval(() => {
+        if (index < text.length) {
+          const ch = text[index];
+          msgBox.textContent += ch;
+          if (index % 2 === 0 && ch.trim() !== '') {
+            AudioEngine.playBlip(blipHz);
+          }
+          index++;
+        } else {
+          clearInterval(gameState.currentDialogue.timer);
+          gameState.currentDialogue.timer = null;
+          gameState.currentDialogue.isTyping = false;
+          skipBtn.classList.add('hidden');
+        }
+      }, 24);
+    }
+
+    // タイプライター演出をスキップして全文即座表示
+    function skipTypewriter() {
+      if (gameState.currentDialogue.timer) {
+        clearInterval(gameState.currentDialogue.timer);
+        gameState.currentDialogue.timer = null;
+      }
+      gameState.currentDialogue.isTyping = false;
+      document.getElementById('message-box').textContent = gameState.currentDialogue.text;
+      document.getElementById('btn-skip-type').classList.add('hidden');
+    }
+
+    // ボイス再再生
+    function replayCurrentDialogue() {
+      const { text, voiceConfig } = gameState.currentDialogue;
+      if (text && voiceConfig) {
+        AudioEngine.speak(text, voiceConfig);
+      }
+    }
+
+    // カウンター更新
+    function updateCounters() {
+      document.getElementById('evidence-count').textContent = `${gameState.evidences.size} / ${Object.keys(EVIDENCES).length}`;
+      let heardCount = 0;
+      Object.values(gameState.suspects).forEach(s => {
+        if (s.basicHeard) heardCount++;
+        if (s.pursueHeard) heardCount++;
+      });
+      document.getElementById('testimony-count').textContent = `${heardCount} / ${SUSPECTS.length * 2}`;
+    }
+
+    // ==========================================
+    // 5. 捜査手帳モーダル
+    // ==========================================
+    function openNotebook(tab = 'suspects') {
+      document.getElementById('modal-notebook').classList.remove('hidden');
+      switchNotebookTab(tab);
+    }
+
+    function closeNotebook() {
+      document.getElementById('modal-notebook').classList.add('hidden');
+    }
+
+    function switchNotebookTab(tab) {
+      const tabSus = document.getElementById('nb-tab-suspects');
+      const tabEv = document.getElementById('nb-tab-evidences');
+      const contentSus = document.getElementById('nb-content-suspects');
+      const contentEv = document.getElementById('nb-content-evidences');
+
+      document.getElementById('nb-ev-count').textContent = gameState.evidences.size;
+
+      if (tab === 'suspects') {
+        tabSus.classList.add('border-amber-400', 'text-amber-300');
+        tabSus.classList.remove('border-transparent', 'text-slate-400');
+        tabEv.classList.remove('border-amber-400', 'text-amber-300');
+        tabEv.classList.add('border-transparent', 'text-slate-400');
+        contentSus.classList.remove('hidden');
+        contentEv.classList.add('hidden');
+        renderNotebookSuspects();
+      } else {
+        tabEv.classList.add('border-amber-400', 'text-amber-300');
+        tabEv.classList.remove('border-transparent', 'text-slate-400');
+        tabSus.classList.remove('border-amber-400', 'text-amber-300');
+        tabSus.classList.add('border-transparent', 'text-slate-400');
+        contentEv.classList.remove('hidden');
+        contentSus.classList.add('hidden');
+        renderNotebookEvidences();
+      }
+    }
+
+    function renderNotebookSuspects() {
+      const container = document.getElementById('nb-content-suspects');
+      container.innerHTML = '';
+      SUSPECTS.forEach((s, idx) => {
+        const st = gameState.suspects[s.id];
+        const roomName = ROOMS[s.room].name;
+        const div = document.createElement('div');
+        div.className = 'p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 flex items-start gap-3';
+        div.innerHTML = `
+          <div class="shrink-0 w-12 h-12 rounded-lg overflow-hidden border border-amber-500/40 bg-slate-900">
+            ${getSuspectSvg(s.id)}
+          </div>
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-amber-200 text-sm">
+                ${idx + 1}. ${s.name} <span class="text-xs font-normal text-slate-400">（${s.role} ／ ${roomName}）</span>
+              </div>
+              <span class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">${s.group}</span>
+            </div>
+            <div class="text-xs text-slate-300">
+              <span class="text-amber-400 font-semibold">【証言】</span>${st.basicHeard ? s.basicText : '（まだ聞き込みをしていない）'}
+            </div>
+            ${st.pursueHeard ? `
+              <div class="text-xs text-red-300 bg-red-950/40 p-2 rounded border border-red-800/60">
+                <span class="font-bold">【暴かれた秘密】</span>${s.pursueText}
+              </div>
+            ` : ''}
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function renderNotebookEvidences() {
+      const container = document.getElementById('nb-content-evidences');
+      container.innerHTML = '';
+      if (gameState.evidences.size === 0) {
+        container.innerHTML = '<p class="text-sm text-slate-400 col-span-2 text-center py-8">まだ証拠品を入手していません。各部屋の「調べる」コマンドで現場を検証しましょう。</p>';
+        return;
+      }
+      gameState.evidences.forEach(evId => {
+        const ev = EVIDENCES[evId];
+        const div = document.createElement('div');
+        div.className = 'p-3.5 rounded-xl bg-slate-950/70 border border-amber-700/50';
+        div.innerHTML = `
+          <div class="font-bold text-amber-300 text-sm mb-1">🔎 ${ev.name}</div>
+          <p class="text-xs text-slate-300 leading-relaxed">${ev.desc}</p>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    // ==========================================
+    // 6. 推理・犯人指摘パート
+    // ==========================================
+    function openDeduction() {
+      AudioEngine.setMood('tense');
+      AudioEngine.stopSpeech();
+      gameState.selectedCulpritId = null;
+      gameState.selectedEvidenceIds = new Set();
+      document.getElementById('deduction-step-1').classList.remove('hidden');
+      document.getElementById('deduction-step-2').classList.add('hidden');
+      document.getElementById('btn-to-step2').disabled = true;
+
+      const grid = document.getElementById('culprit-grid');
+      grid.innerHTML = '';
+      SUSPECTS.forEach((s, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'culprit-choice p-2.5 rounded-xl border border-slate-700 bg-slate-950/70 hover:border-amber-400 text-left transition flex items-center gap-3';
+        btn.innerHTML = `
+          <div class="shrink-0 w-10 h-10 rounded-lg overflow-hidden border border-slate-600">
+            ${getSuspectSvg(s.id)}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="font-bold text-sm text-slate-100 truncate">${i + 1}. ${s.name}</div>
+            <div class="text-xs text-slate-400 truncate">${s.role}</div>
+          </div>
+          <span class="check-mark text-amber-400 font-bold hidden">✔</span>
+        `;
+        btn.onclick = () => {
+          document.querySelectorAll('.culprit-choice').forEach(b => {
+            b.classList.remove('border-amber-400', 'bg-amber-950/40');
+            b.querySelector('.check-mark').classList.add('hidden');
+          });
+          btn.classList.add('border-amber-400', 'bg-amber-950/40');
+          btn.querySelector('.check-mark').classList.remove('hidden');
+          gameState.selectedCulpritId = s.id;
+          document.getElementById('btn-to-step2').disabled = false;
+        };
+        grid.appendChild(btn);
+      });
+
+      document.getElementById('modal-deduction').classList.remove('hidden');
+    }
+
+    function closeDeduction() {
+      AudioEngine.setMood('explore');
+      document.getElementById('modal-deduction').classList.add('hidden');
+    }
+
+    function goToStep2() {
+      if (!gameState.selectedCulpritId) return;
+      const culprit = SUSPECTS.find(s => s.id === gameState.selectedCulpritId);
+      document.getElementById('selected-culprit-label').textContent = culprit.name;
+      document.getElementById('deduction-step-1').classList.add('hidden');
+      document.getElementById('deduction-step-2').classList.remove('hidden');
+
+      gameState.selectedEvidenceIds = new Set();
+      document.getElementById('btn-submit-deduction').disabled = true;
+
+      const list = document.getElementById('evidence-choice-list');
+      list.innerHTML = '';
+
+      if (gameState.evidences.size < 2) {
+        list.innerHTML = `
+          <div class="p-4 rounded-xl bg-red-950/50 border border-red-600 text-sm text-red-200">
+            証拠品が2つ未満のため、相手を論破できません！一度捜査に戻って現場を調べてください。
+          </div>
+        `;
+        return;
+      }
+
+      gameState.evidences.forEach(evId => {
+        const ev = EVIDENCES[evId];
+        const btn = document.createElement('button');
+        btn.className = 'ev-choice w-full p-3 rounded-xl border border-slate-700 bg-slate-950/70 hover:border-amber-400 text-left transition flex items-center justify-between gap-3';
+        btn.innerHTML = `
+          <div>
+            <div class="font-bold text-sm text-amber-200">${ev.name}</div>
+            <div class="text-xs text-slate-400">${ev.desc}</div>
+          </div>
+          <span class="ev-check shrink-0 px-2.5 py-1 rounded bg-slate-800 text-xs text-slate-400">未選択</span>
+        `;
+        btn.onclick = () => {
+          if (gameState.selectedEvidenceIds.has(evId)) {
+            gameState.selectedEvidenceIds.delete(evId);
+            btn.classList.remove('border-amber-400', 'bg-amber-950/40');
+            btn.querySelector('.ev-check').textContent = '未選択';
+            btn.querySelector('.ev-check').classList.remove('bg-amber-500', 'text-slate-950', 'font-bold');
+          } else {
+            if (gameState.selectedEvidenceIds.size >= 2) return;
+            gameState.selectedEvidenceIds.add(evId);
+            btn.classList.add('border-amber-400', 'bg-amber-950/40');
+            btn.querySelector('.ev-check').textContent = '選択中';
+            btn.querySelector('.ev-check').classList.add('bg-amber-500', 'text-slate-950', 'font-bold');
+          }
+          document.getElementById('btn-submit-deduction').disabled = (gameState.selectedEvidenceIds.size !== 2);
+        };
+        list.appendChild(btn);
+      });
+    }
+
+    function backToStep1() {
+      document.getElementById('deduction-step-2').classList.add('hidden');
+      document.getElementById('deduction-step-1').classList.remove('hidden');
+    }
+
+    // 最終判定
+    function submitFinalDeduction() {
+      closeDeduction();
+      document.getElementById('screen-game').classList.add('hidden');
+      const endingScreen = document.getElementById('screen-ending');
+      const endingCard = document.getElementById('ending-card');
+      endingScreen.classList.remove('hidden');
+
+      const isCulpritCorrect = (gameState.selectedCulpritId === 'butler');
+      const hasWatch = gameState.selectedEvidenceIds.has('ev_watch');
+      const hasPin = gameState.selectedEvidenceIds.has('ev_metal_pin');
+      const hasHabit = gameState.selectedEvidenceIds.has('ev_habit');
+
+      const isEvidenceCorrect = (hasWatch && hasPin) || (hasWatch && hasHabit) || (hasPin && hasHabit);
+
+      if (isCulpritCorrect && isEvidenceCorrect) {
+        AudioEngine.setMood('explore');
+        AudioEngine.playSfx('fanfare');
+        const truthText = '見事な推理です！真犯人は館の執事、セバスチャンでした。21:30に毒入りワインを飲ませた後、懐中時計の針を21:45に進めて壊し、アリバイを偽装していたのです。';
+        AudioEngine.speak(truthText, { pitch: 1.0, rate: 1.05 });
+
+        endingCard.className = 'mansion-card rounded-2xl p-6 sm:p-10 max-w-3xl w-full border-2 border-amber-400';
+        endingCard.innerHTML = `
+          <div class="text-center mb-6">
+            <span class="px-4 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-bold tracking-widest">
+              CASE CLOSED ― 事件解決
+            </span>
+            <h2 class="text-2xl sm:text-4xl font-bold text-amber-100 mt-3">見事な推理です！真犯人を暴きました</h2>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center gap-5 bg-slate-950/70 border border-amber-700/50 rounded-xl p-5 mb-6">
+            <div class="shrink-0 w-24 h-24 rounded-xl overflow-hidden border-2 border-red-500 shadow-lg">
+              ${getSuspectSvg('butler')}
+            </div>
+            <div class="space-y-2.5 text-sm sm:text-base text-slate-200 leading-relaxed">
+              <p class="font-bold text-amber-300">【事件の真相】</p>
+              <p>
+                真犯人は館の執事、<span class="text-red-400 font-bold">セバスチャン</span>だった。
+              </p>
+              <p>
+                セバスチャンは21:30にオーナーの書斎へ毒入りワインを運んで殺害。犯行時刻（21:30）から容疑を逸らすため、懐中時計の針を細い金属ピンでこじ開けて<span class="text-amber-300 font-bold">「21:45」</span>に進めてから床に落として壊したのだ。
+              </p>
+              <p>
+                しかし、毎晩21:30に巻かれるはずの時計のゼンマイが限界まで巻き切られていたこと、そして厨房のゴミ箱に捨てた<span class="text-amber-300 font-bold">曲がった金属ピン</span>が、彼の偽装工作を完全に打ち砕いた――。
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-800">
+            <div class="text-xs sm:text-sm text-slate-400">
+              収集証拠：<span class="text-amber-300 font-bold">${gameState.evidences.size}/9</span> ／ 聴取・追及数：<span class="text-amber-300 font-bold">${Object.values(gameState.suspects).filter(s => s.basicHeard).length + Object.values(gameState.suspects).filter(s => s.pursueHeard).length}/20</span>
+            </div>
+            <button onclick="startGame()" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition">
+              タイトルに戻ってもう一度遊ぶ
+            </button>
+          </div>
+        `;
+      } else {
+        AudioEngine.playSfx('contradiction');
+        const chosen = SUSPECTS.find(s => s.id === gameState.selectedCulpritId);
+        endingCard.className = 'mansion-card rounded-2xl p-6 sm:p-10 max-w-3xl w-full border-2 border-red-600';
+        endingCard.innerHTML = `
+          <div class="text-center mb-6">
+            <span class="px-4 py-1 rounded-full bg-red-950 border border-red-500 text-red-300 text-xs font-bold tracking-widest">
+              UNSOLVED ― 推理失敗
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-red-400 mt-3">
+              「根拠が不十分だ！」と反論されてしまった……
+            </h2>
+          </div>
+
+          <div class="bg-slate-950/70 border border-red-800/60 rounded-xl p-5 space-y-3 text-sm sm:text-base text-slate-300 leading-relaxed mb-6">
+            <p>
+              あなたは<span class="text-amber-300 font-bold">${chosen ? chosen.name : '容疑者'}</span>を指名したが、突きつけた証拠では死亡時刻のトリックと犯行を完全に証明することができなかった。
+            </p>
+            <p class="text-amber-200/90 text-xs sm:text-sm">
+              💡 ヒント：10人全員のアリバイを照らし合わせ、「21:30にワインを運んだ人物」と「21:45で止まった時計の偽装工作」を裏付ける2つの証拠（書斎と厨房にある決定的な物証）を突きつけよう！
+            </p>
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-3">
+            <button onclick="resumeInvestigation()" class="px-6 py-3 rounded-xl btn-command text-amber-200 font-bold text-sm">
+              捜査画面に戻ってやり直す
+            </button>
+            <button onclick="startGame()" class="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm">
+              最初からやり直す
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    function resumeInvestigation() {
+      AudioEngine.setMood('explore');
+      document.getElementById('screen-ending').classList.add('hidden');
+      document.getElementById('screen-game').classList.remove('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      createSnowflakes();
+    });
+  </script>
+</body>
+</html>
